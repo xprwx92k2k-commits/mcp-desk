@@ -5,6 +5,7 @@ import MCPDeskCore
 struct ApprovalSheet: View {
     @Bindable var center: ApprovalCenter
     @State private var isAuthenticating = false
+    @State private var remember = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Metrics.spacing) {
@@ -37,7 +38,14 @@ struct ApprovalSheet: View {
                 .background(Theme.ColorToken.surface, in: .rect(cornerRadius: Theme.Metrics.cornerRadius))
             }
 
-            Text("This call will run on your machine and be recorded in the local audit log.")
+            Toggle("Remember this decision for this tool", isOn: $remember)
+                .toggleStyle(.checkbox)
+                .font(Theme.Typography.caption)
+                .foregroundStyle(Theme.ColorToken.textSecondary)
+
+            Text(remember
+                 ? "Writes the rule into ~/.mcp-desk/policy.toml and keeps your comments."
+                 : "This call will run on your machine and be recorded in the local audit log.")
                 .font(Theme.Typography.caption)
                 .foregroundStyle(Theme.ColorToken.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -51,7 +59,7 @@ struct ApprovalSheet: View {
             HStack {
                 Spacer()
                 Button("Deny") {
-                    center.resolve(false)
+                    center.resolve(false, remember: remember)
                 }
                 .keyboardShortcut(.cancelAction)
 
@@ -60,7 +68,7 @@ struct ApprovalSheet: View {
                         isAuthenticating = true
                         let approved = await center.confirmWithBiometrics()
                         isAuthenticating = false
-                        center.resolve(approved)
+                        center.resolve(approved, remember: remember)
                     }
                 } label: {
                     if isAuthenticating {

@@ -86,6 +86,13 @@ struct ToolBrowserView: View {
                         }
                     }
 
+                    if let notice = model.policyNotice {
+                        Text(notice)
+                            .font(Theme.Typography.caption)
+                            .foregroundStyle(Theme.ColorToken.accent)
+                            .textSelection(.enabled)
+                    }
+
                     if let lastRun = model.lastRunText {
                         Text(lastRun)
                             .font(Theme.Typography.mono)

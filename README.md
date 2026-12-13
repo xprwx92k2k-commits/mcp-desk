@@ -15,6 +15,7 @@ all your servers — Node, Python or Swift — from one place:
 - **Server registry** — imports your existing Cursor / Claude Desktop / Claude Code configs automatically, without touching those files, or add one by hand
 - **Tool browser** — starts the server over stdio, completes the `initialize` handshake and renders every tool's parameter schema as a table
 - **Permission gates** — `allow` / `ask` / `deny` per `server.tool`; on `ask` a native sheet names the server and tool, then Touch ID (or your password) has to confirm before anything runs
+- **Remember a decision** — tick one box and the rule is written into `policy.toml` as a one-line change, keeping your comments and layout intact
 - **Local audit log** — every decision recorded in SQLite, searchable and exportable, with argument values hashed instead of stored
 
 No cloud. No account. Nothing leaves the machine.
@@ -38,7 +39,8 @@ Requires macOS 15+ and Swift 6. Apple Silicon only; Intel and Windows are out of
 1. `PolicyEngine` decides from `policy.toml`: `deny` match → blocked, `allow` → runs, otherwise `ask`
 2. `ToolGate` is the only path to a server: on `ask` it suspends the call and shows a native sheet with the server, tool and an argument digest
 3. Approval goes through `LAContext` (Touch ID, falling back to your password); dismissing the sheet counts as a denial
-4. Every outcome — `allowed`, `autoAllowed`, `denied` — lands in the local audit log with duration, and argument values are hashed, never stored
+4. Tick **Remember** and the decision becomes a rule in `policy.toml` — edited line by line so comments survive; if the file is too unusual to edit safely, MCP Desk refuses and asks you to do it by hand
+5. Every outcome — `allowed`, `autoAllowed`, `denied` — lands in the local audit log with duration, and argument values are hashed, never stored
 
 ## Configuration
 

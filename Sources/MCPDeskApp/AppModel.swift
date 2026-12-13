@@ -53,6 +53,8 @@ public final class AppModel {
     public var sessionDetail: String = ""
     /// 最近一次工具调用的结果或错误，展示在工具卡片下方。
     public var lastRunText: String?
+    /// 最近一次策略写回的提示。
+    public var policyNotice: String?
 
     public let approval = ApprovalCenter()
 
@@ -197,6 +199,9 @@ public final class AppModel {
         }
 
         lastRunText = nil
+        policyNotice = nil
+        defer { applyRememberedDecision() }
+
         let gate = ToolGate(policy: policy, audit: auditStore, approver: approval)
 
         do {
@@ -212,6 +217,39 @@ public final class AppModel {
         }
 
         reloadAudit()
+    }
+
+    /// 用户勾了「记住这次决定」时，把规则写进 policy.toml。
+    private func applyRememberedDecision() {
+        guard let resolution = approval.lastResolution else { return }
+        approval.clearLastResolution()
+        guard resolution.remember else { return }
+
+        rememberRule(
+            server: resolution.request.server,
+            tool: resolution.request.tool,
+            allow: resolution.approved
+        )
+    }
+
+    public func rememberRule(server: String, tool: String, allow: Bool) {
+        guard let text = try? String(contentsOf: policyURL, encoding: .utf8) else {
+            policyNotice = "policy.toml 不存在，无法写入"
+            return
+        }
+
+        guard let updated = PolicyWriter.upsert(text: text, server: server, tool: tool, allow: allow) else {
+            policyNotice = "policy.toml 结构无法安全自动修改（例如多行数组），请手动编辑"
+            return
+        }
+
+        do {
+            try updated.write(to: policyURL, atomically: true, encoding: .utf8)
+            loadPolicy()
+            policyNotice = "已写入 policy.toml：\(server).\(tool) → \(allow ? "allow" : "deny")"
+        } catch {
+            policyNotice = "写入失败：\(error.localizedDescription)"
+        }
     }
 
     public func disconnect(server: McpServer) async {

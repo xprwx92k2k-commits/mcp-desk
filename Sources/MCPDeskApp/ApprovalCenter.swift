@@ -9,7 +9,15 @@ import MCPDeskCore
 @Observable
 public final class ApprovalCenter: ApprovalProvider {
 
+    /// 一次确认的最终结果，供上层决定是否写回策略文件。
+    public struct Resolution: Equatable, Sendable {
+        public let request: ApprovalRequest
+        public let approved: Bool
+        public let remember: Bool
+    }
+
     public private(set) var pending: ApprovalRequest?
+    public private(set) var lastResolution: Resolution?
     /// 最近一次系统验证的失败原因，仅供界面提示，不参与放行判断。
     public private(set) var authError: String?
 
@@ -29,11 +37,18 @@ public final class ApprovalCenter: ApprovalProvider {
 
     // MARK: - 用户动作
 
-    public func resolve(_ approved: Bool) {
+    public func resolve(_ approved: Bool, remember: Bool = false) {
+        if let request = pending {
+            lastResolution = Resolution(request: request, approved: approved, remember: remember)
+        }
         let pendingContinuation = continuation
         continuation = nil
         pending = nil
         pendingContinuation?.resume(returning: approved)
+    }
+
+    public func clearLastResolution() {
+        lastResolution = nil
     }
 
     /// 走系统身份验证。没有可用的 Touch ID / 密码时，退化为弹窗内的显式点击——
