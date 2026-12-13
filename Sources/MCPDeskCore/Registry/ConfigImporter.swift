@@ -1,8 +1,8 @@
 import Foundation
 
-/// 从已有 MCP 客户端配置里自动导入 server 定义。
+/// Imports server definitions from existing MCP client configs.
 ///
-/// 只读不写：绝不清洗或修改用户的原始配置文件。
+/// Read-only: never cleans up or rewrites the user's original config files.
 public struct ConfigImporter: Sendable {
 
     public struct Source: Sendable {
@@ -23,7 +23,7 @@ public struct ConfigImporter: Sendable {
 
     public var availableSources: [Source] { sources.filter { FileManager.default.fileExists(atPath: $0.url.path) } }
 
-    /// 扫描全部已知来源，合并结果。同名 server 以先扫到的为准。
+    /// Scans every known source and merges the results. On a name clash the first one wins.
     public func importAll() -> [McpServer] {
         var seen = Set<String>()
         var result: [McpServer] = []
@@ -37,14 +37,14 @@ public struct ConfigImporter: Sendable {
         return result
     }
 
-    /// 解析单个配置文件。
+    /// Parses one config file.
     public func importServers(from source: Source) -> [McpServer] {
         guard let data = try? Data(contentsOf: source.url),
               let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
             return []
         }
 
-        // 兼容两种常见结构：顶层 mcpServers，或 mcp.servers
+        // accepts both common shapes: a top-level mcpServers, or mcp.servers
         let rawServers =
             (root["mcpServers"] as? [String: Any])
             ?? ((root["mcp"] as? [String: Any])?["servers"] as? [String: Any])
@@ -57,7 +57,7 @@ public struct ConfigImporter: Sendable {
     }
 
     static func makeServer(name: String, entry: [String: Any], source: String) -> McpServer? {
-        // http / sse 类型没有 command，第一版跳过并保持原配置不动。
+        // http / sse entries carry no command; the first version skips them and leaves the original config untouched.
         if let type = entry["type"] as? String, type == "http" || type == "sse" {
             return McpServer(
                 name: name,

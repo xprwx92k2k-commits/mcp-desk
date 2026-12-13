@@ -1,6 +1,6 @@
 #!/bin/sh
-# 测试用的假 MCP server：逐行读 JSON-RPC，按 method 回固定响应。
-# 依赖：只有 /bin/sh 和 sed，不引入 python/node，保证 CI 上可用。
+# Fake MCP server for tests: reads JSON-RPC line by line and answers by method.
+# Dependencies: only /bin/sh and sed, no python/node, so it runs on any CI image.
 while IFS= read -r line; do
   case "$line" in
     *'"method":"initialize"'*)
@@ -18,7 +18,7 @@ while IFS= read -r line; do
           ;;
       esac
       ;;
-    # 注意：JSON 键顺序不固定，匹配只看 name 字段，不依赖 method 在前
+    # Note: JSON key order is not stable, so match on the name field only and never on method coming first
     *'"name":"boom"'*)
       id=$(printf '%s' "$line" | sed -n 's/.*"id":\([0-9][0-9]*\).*/\1/p')
       printf '{"jsonrpc":"2.0","id":%s,"error":{"code":-32601,"message":"method not found"}}\n' "$id"
@@ -32,10 +32,10 @@ while IFS= read -r line; do
       printf '{"jsonrpc":"2.0","id":%s,"error":{"code":-32601,"message":"method not found"}}\n' "$id"
       ;;
     *'"method":"silent"'*)
-      : # 永不响应，用于测超时（超时用例单独跑，耗时 20s，默认跳过）
+      : # never responds — used for the timeout case (runs alone, takes 20s, skipped by default)
       ;;
     *)
-      : # notifications/initialized 等无需回应的消息
+      : # notifications/initialized and friends need no reply
       ;;
   esac
 done

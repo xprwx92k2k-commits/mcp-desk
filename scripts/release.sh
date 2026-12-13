@@ -1,16 +1,16 @@
 #!/bin/bash
-# 出发布包：构建 .app → 打 zip → 算 sha256 → 回填 Cask 公式。
+# Cuts a release: build the .app, zip it, hash it, and write the result back into the Cask formula.
 #
-# 用法：
+# Usage:
 #   ./scripts/release.sh 0.1.0
-#   GITHUB_USER=yourname ./scripts/release.sh 0.1.0     # 同时替换公式里的用户名
+#   GITHUB_USER=yourname ./scripts/release.sh 0.1.0     # also rewrites the username in the cask
 #
-# 产物：build/MCPDesk-<版本>.zip
+# Output: build/MCPDesk-<version>.zip
 set -euo pipefail
 
 VERSION="${1:-}"
 if [ -z "$VERSION" ]; then
-  echo "用法：./scripts/release.sh <版本号>，例如 ./scripts/release.sh 0.1.0" >&2
+  echo "usage: ./scripts/release.sh <version>, e.g. ./scripts/release.sh 0.1.0" >&2
   exit 1
 fi
 
@@ -18,18 +18,18 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 CASK="$ROOT/Formula/mcp-desk.rb"
 ZIP_NAME="MCPDesk-$VERSION.zip"
 
-echo "==> 构建 $VERSION"
+echo "==> Building $VERSION"
 VERSION="$VERSION" "$ROOT/scripts/bundle.sh"
 
 cd "$ROOT/build"
 rm -f "$ZIP_NAME"
-echo "==> 打包 $ZIP_NAME"
+echo "==> Packaging $ZIP_NAME"
 ditto -c -k --sequesterRsrc --keepParent MCPDesk.app "$ZIP_NAME"
 
 SHA=$(shasum -a 256 "$ZIP_NAME" | awk '{print $1}')
 SIZE=$(du -h "$ZIP_NAME" | awk '{print $1}')
 
-echo "==> 回填公式"
+echo "==> Updating the cask"
 python3 - "$CASK" "$VERSION" "$SHA" "${GITHUB_USER:-}" <<'PY'
 import re
 import sys
@@ -44,17 +44,17 @@ open(path, "w", encoding="utf-8").write(text)
 PY
 
 echo
-echo "==> 完成"
-echo "    版本   $VERSION"
+echo "==> Done"
+echo "    version  $VERSION"
 echo "    sha256 $SHA"
-echo "    体积   $SIZE"
-echo "    产物   $ROOT/build/$ZIP_NAME"
-echo "    公式   $CASK"
+echo "    size     $SIZE"
+echo "    artifact $ROOT/build/$ZIP_NAME"
+echo "    formula  $CASK"
 if grep -q "YOUR_GITHUB_USERNAME" "$CASK"; then
   echo
-  echo "    提醒：公式里还有 YOUR_GITHUB_USERNAME，发布前替换，或带 GITHUB_USER=xxx 重跑本脚本。"
+  echo "    note: the formula still contains YOUR_GITHUB_USERNAME - replace it, or re-run with GITHUB_USER=xxx."
 fi
 echo
-echo "    下一步："
+echo "    next:"
 echo "      1. gh release create v$VERSION \"build/$ZIP_NAME\" --title \"v$VERSION\" --generate-notes"
-echo "      2. brew install --cask ./Formula/mcp-desk.rb   # 本地验证公式"
+echo "      2. brew install --cask ./Formula/mcp-desk.rb   # verify the cask locally"

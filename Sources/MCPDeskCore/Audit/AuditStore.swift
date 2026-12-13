@@ -1,7 +1,7 @@
 import Foundation
 import SQLite3
 
-/// 本地审计存储。所有数据只落在本机 SQLite 文件里。
+/// Local audit storage. Everything stays in a SQLite file on this machine.
 public final class AuditStore {
 
     public enum StoreError: Error, LocalizedError {
@@ -18,7 +18,7 @@ public final class AuditStore {
 
     private var db: OpaquePointer?
 
-    /// - Parameter path: 默认 ~/.mcp-desk/audit.sqlite
+    /// - Parameter path: defaults to ~/.mcp-desk/audit.sqlite
     public init(path: String = AuditStore.defaultPath) throws {
         let url = URL(fileURLWithPath: path)
         try FileManager.default.createDirectory(
@@ -105,7 +105,7 @@ public final class AuditStore {
         }
     }
 
-    /// 最近的记录，按时间倒序。
+    /// Most recent events, newest first.
     public func recent(limit: Int = 200) throws -> [AuditEvent] {
         try query(
             sql: "SELECT id, timestamp, server, tool, arguments_digest, outcome, duration_ms, caller FROM audit_event ORDER BY timestamp DESC LIMIT ?;",
@@ -113,7 +113,7 @@ public final class AuditStore {
         )
     }
 
-    /// 关键词搜索，匹配 server、tool 与参数摘要。
+    /// Keyword search across server, tool and argument digest.
     public func search(_ keyword: String, limit: Int = 200) throws -> [AuditEvent] {
         let pattern = "%\(keyword)%"
         return try query(
@@ -140,7 +140,7 @@ public final class AuditStore {
         return Int(sqlite3_column_int64(statement, 0))
     }
 
-    /// 导出 CSV。
+    /// Exports CSV.
     public func exportCSV(to url: URL) throws {
         let events = try recent(limit: 100_000)
         var csv = "timestamp,server,tool,outcome,duration_ms,arguments_digest\n"
@@ -164,7 +164,7 @@ public final class AuditStore {
         return "\"" + field.replacingOccurrences(of: "\"", with: "\"\"") + "\""
     }
 
-    // MARK: - 私有实现
+    // MARK: - Private implementation
 
     private func bind(_ statement: OpaquePointer?, _ index: Int32, _ value: String) {
         sqlite3_bind_text(statement, index, (value as NSString).utf8String, -1, nil)

@@ -1,24 +1,24 @@
 import Foundation
 
-/// MCP Server 的传输方式。第一版只实现 stdio。
+/// Transport for an MCP server. The first version implements stdio only.
 public enum Transport: String, Codable, Sendable {
     case stdio
     case http
 }
 
-/// 一个已注册的 MCP Server 条目。
+/// One registered MCP server entry.
 public struct McpServer: Identifiable, Codable, Equatable, Sendable {
     public var id: String { name }
 
-    /// 唯一标识，同时作为 policy.toml 中 `[servers.<name>]` 的键。
+    /// Unique identifier, also used as the `[servers.<name>]` key in policy.toml.
     public var name: String
-    /// 可执行文件路径或命令名，例如 "npx"、"/usr/local/bin/mcp-server-fs"。
+    /// Executable path or command name, e.g. "npx" or "/usr/local/bin/mcp-server-fs".
     public var command: String
     public var args: [String]
     public var env: [String: String]
     public var transport: Transport
     public var enabled: Bool
-    /// 配置来源，例如 "cursor"、"claude"。手动添加时为 nil。
+    /// Where the entry came from, e.g. "cursor" or "claude". nil when added by hand.
     public var source: String?
 
     public init(
@@ -39,12 +39,12 @@ public struct McpServer: Identifiable, Codable, Equatable, Sendable {
         self.source = source
     }
 
-    /// 用于在 UI 中展示的一行命令文本。
+    /// One command line, rendered in the UI.
     public var commandLine: String {
         ([command] + args).joined(separator: " ")
     }
 
-    /// 命令是否存在于文件系统中（用于添加时的即时校验）。
+    /// Whether the command exists on disk (used for instant validation while adding a server).
     public var commandExists: Bool {
         if command.hasPrefix("/") {
             return FileManager.default.isExecutableFile(atPath: command)

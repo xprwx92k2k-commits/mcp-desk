@@ -1,7 +1,7 @@
 import SwiftUI
 import MCPDeskCore
 
-/// 原生确认弹窗：显示是谁在请求、请求什么，只有明确批准才会放行。
+/// The native approval sheet: it says who is asking and for what, and nothing runs without an explicit approval.
 struct ApprovalSheet: View {
     @Bindable var center: ApprovalCenter
     @State private var isAuthenticating = false

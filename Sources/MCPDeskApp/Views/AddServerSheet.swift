@@ -1,7 +1,7 @@
 import SwiftUI
 import MCPDeskCore
 
-/// 手动添加 server。只做最小校验：名称非空、命令存在。
+/// Adds a server by hand. Minimal validation only: non-empty name, command that exists.
 struct AddServerSheet: View {
     @Bindable var model: AppModel
     @Environment(\.dismiss) private var dismiss
@@ -11,7 +11,7 @@ struct AddServerSheet: View {
     @State private var argumentsText = ""
     @State private var errorMessage: String?
 
-    /// 拆分命令行参数，支持用空格分隔（暂不支持带空格的引号参数）。
+    /// Splits a command line into arguments on spaces (quoted arguments containing spaces are not supported yet).
     private var parsedArguments: [String] {
         argumentsText
             .split(separator: " ")

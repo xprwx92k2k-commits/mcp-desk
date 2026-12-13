@@ -51,7 +51,7 @@ final class ToolGateTests: XCTestCase {
 
         do {
             _ = try await gate.call(session: session, server: "fake", tool: "read_file", arguments: [:])
-            XCTFail("应当被策略拒绝")
+            XCTFail("must be blocked by policy")
         } catch let error as ToolGateError {
             XCTAssertEqual(error, .deniedByPolicy(server: "fake", tool: "read_file"))
         }
@@ -64,12 +64,12 @@ final class ToolGateTests: XCTestCase {
 
     func testAllowPolicyRunsWithoutPrompt() async throws {
         let session = try await connectedSession()
-        let approver = StubApprover(result: false) // 即使拒绝也不会被问到
+        let approver = StubApprover(result: false) // never asked, so it would deny and it would not matter
         let gate = ToolGate(policy: policy(mode: "allow"), audit: audit, approver: approver)
 
         let result = try await gate.call(session: session, server: "fake", tool: "read_file", arguments: ["path": "/tmp/a"])
         XCTAssertEqual(result.text, "ok")
-        XCTAssertEqual(approver.calls.count, 0, "allow 档不应弹确认")
+        XCTAssertEqual(approver.calls.count, 0, "an allow rule must not prompt")
 
         let events = try audit.recent()
         XCTAssertEqual(events.first?.outcome, .autoAllowed)
@@ -99,7 +99,7 @@ final class ToolGateTests: XCTestCase {
 
         do {
             _ = try await gate.call(session: session, server: "fake", tool: "read_file", arguments: [:])
-            XCTFail("用户拒绝后不应执行")
+            XCTFail("nothing should run after the user denies it")
         } catch let error as ToolGateError {
             XCTAssertEqual(error, .deniedByUser(server: "fake", tool: "read_file"))
         }
@@ -114,7 +114,7 @@ final class ToolGateTests: XCTestCase {
 
         do {
             _ = try await gate.call(session: session, server: "fake", tool: "read_file", arguments: [:])
-            XCTFail("没有确认界面时必须拒绝")
+            XCTFail("must deny when there is no approval UI")
         } catch let error as ToolGateError {
             XCTAssertEqual(error, .noApprover(server: "fake", tool: "read_file"))
         }

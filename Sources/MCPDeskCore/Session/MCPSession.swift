@@ -1,9 +1,9 @@
 import Foundation
 
-/// 一条 MCP server 的 stdio 会话。
+/// One stdio session with an MCP server.
 ///
-/// 负责：拉起子进程、JSON-RPC 2.0 收发、`initialize` 握手、`tools/list` 分页、`tools/call`。
-/// 刻意不做策略判定——那是 PolicyEngine 的事，会话只负责「能不能跑通」。
+/// Responsibilities: spawn the child process, JSON-RPC 2.0 framing, the `initialize` handshake, `tools/list` pagination and `tools/call`.
+/// Deliberately makes no policy decision - that is PolicyEngine's job; a session only answers "does it run".
 public actor MCPSession {
 
     public enum SessionError: Error, LocalizedError, Equatable {
@@ -28,10 +28,10 @@ public actor MCPSession {
         }
     }
 
-    /// 建连与单次请求的超时时间。
+    /// Timeouts for connecting and for a single request.
     public static let requestTimeout: Duration = .seconds(20)
 
-    /// 握手时 server 返回的身份与协议版本。
+    /// Identity and protocol version the server reported during the handshake.
     public struct ServerInfo: Sendable, Equatable {
         public let name: String
         public let version: String
@@ -57,9 +57,9 @@ public actor MCPSession {
         process?.terminate()
     }
 
-    // MARK: - 生命周期
+    // MARK: - Lifecycle
 
-    /// 拉起进程并完成握手，返回该 server 暴露的工具。
+    /// Launches the process, completes the handshake and returns the tools this server exposes.
     public func connect() async throws -> [McpTool] {
         guard process == nil else { throw SessionError.alreadyConnected }
         try startProcess()
@@ -94,14 +94,14 @@ public actor MCPSession {
         failAllPending(with: SessionError.transportClosed)
     }
 
-    // MARK: - 协议方法
+    // MARK: - Protocol methods
 
-    /// 取全部工具，自动跟随 `nextCursor` 分页。
+    /// Fetches every tool, following `nextCursor` pagination automatically.
     public func listTools() async throws -> [McpTool] {
         var tools: [McpTool] = []
         var cursor: String?
 
-        // 防御性上限，避免 server 返回环形 cursor 时死循环。
+        // defensive cap so a server returning a cyclic cursor cannot loop forever.
         for _ in 0..<50 {
             var params: [String: Any] = [:]
             if let cursor { params["cursor"] = cursor }
@@ -119,7 +119,7 @@ public actor MCPSession {
         return tools
     }
 
-    /// 一次 tool 调用的可读结果。
+    /// Readable result of one tool call.
     public struct ToolResult: Sendable, Equatable {
         public let text: String
         public let isError: Bool
@@ -130,7 +130,7 @@ public actor MCPSession {
         }
     }
 
-    /// 参数以已编码 JSON 传入，避免把非 Sendable 的 `[String: Any]` 跨 actor 传递。
+    /// Arguments arrive as encoded JSON so the non-Sendable `[String: Any]` never crosses an actor boundary.
     public func callTool(name: String, argumentsJSON: Data) async throws -> ToolResult {
         let arguments = (try? JSONSerialization.jsonObject(with: argumentsJSON)) as? [String: Any] ?? [:]
         let result = try await request(
@@ -144,7 +144,7 @@ public actor MCPSession {
         return ToolResult(text: text, isError: isError)
     }
 
-    // MARK: - 进程与管道
+    // MARK: - Process and pipes
 
     private func startProcess() throws {
         let process = Process()
@@ -155,7 +155,7 @@ public actor MCPSession {
             process.executableURL = URL(fileURLWithPath: server.command)
             process.arguments = server.args
         } else {
-            // 依赖 PATH 查找（npx、uvx、python3 等）
+            // resolved through PATH (npx, uvx, python3, ...)
             process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
             process.arguments = [server.command] + server.args
         }
@@ -196,18 +196,18 @@ public actor MCPSession {
         process = nil
     }
 
-    // MARK: - 收发
+    // MARK: - Framing
 
     private func send(_ object: [String: Any]) throws {
         guard let stdinHandle else { throw SessionError.notConnected }
-        // 必须关掉斜杠转义：默认会输出 "tools\/list"，不少 server 侧实现按字面匹配字符串，会直接不响应。
+        // slash escaping must stay off: the default emits "tools\/list" and many server-side implementations match that literal string, so they never answer.
         var payload = try JSONSerialization.data(withJSONObject: object, options: [.withoutEscapingSlashes])
         payload.append(0x0A)
         trace("SEND \(String(decoding: payload, as: UTF8.self))")
         try stdinHandle.write(contentsOf: payload)
     }
 
-    /// 设置 MCPDESK_TRACE=<文件路径> 可把收发内容落到文件，便于排查 server 兼容问题。
+    /// Set MCPDESK_TRACE=<file path> to dump every frame to disk when debugging server compatibility.
     private func trace(_ line: String) {
         guard let path = ProcessInfo.processInfo.environment["MCPDESK_TRACE"] else { return }
         let text = line.hasSuffix("\n") ? line : line + "\n"
@@ -256,7 +256,7 @@ public actor MCPSession {
         }
     }
 
-    // MARK: - 解析
+    // MARK: - Parsing
 
     private func ingest(_ chunk: Data) {
         readBuffer.append(chunk)
@@ -275,7 +275,7 @@ public actor MCPSession {
             let object = try? JSONSerialization.jsonObject(with: line) as? [String: Any],
             let id = object["id"] as? Int
         else {
-            // 通知（无 id）或无法解析的行，直接忽略，不影响请求队列。
+            // notifications (no id) and unparsable lines are ignored; they never stall the request queue.
             return
         }
 

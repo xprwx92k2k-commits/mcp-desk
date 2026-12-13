@@ -1,6 +1,6 @@
 #!/bin/bash
-# 把 SPM 产出的可执行文件打包成 .app，方便本地运行与截图。
-# 用法：./scripts/bundle.sh
+# Packages the SPM executable into a .app for local runs and screenshots.
+# Usage: ./scripts/bundle.sh
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -15,7 +15,7 @@ swift build -c release
 
 BIN="$ROOT/.build/release/$APP_NAME"
 if [ ! -f "$BIN" ]; then
-  echo "找不到可执行文件：$BIN" >&2
+  echo "executable not found: $BIN" >&2
   exit 1
 fi
 
@@ -53,8 +53,8 @@ sed "s/__VERSION__/$VERSION/" > "$APP/Contents/Info.plist" <<'PLIST'
 </plist>
 PLIST
 
-# 本地开发用临时签名，避免 Gatekeeper 拦截
-codesign --force --deep --sign - "$APP" 2>/dev/null || echo "（跳过签名，可忽略）"
+# Ad-hoc signature for local development so Gatekeeper does not block the app
+codesign --force --deep --sign - "$APP" 2>/dev/null || echo "(signing skipped, harmless)"
 
 echo "==> Done: $APP"
-echo "    运行：open \"$APP\""
+echo "    run:  open \"$APP\""

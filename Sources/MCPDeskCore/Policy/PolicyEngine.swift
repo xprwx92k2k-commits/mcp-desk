@@ -1,11 +1,11 @@
 import Foundation
 
-/// 单个 server 的规则。
+/// Rules for one server.
 public struct ServerPolicy: Equatable, Sendable {
     public var mode: PolicyDecision
-    /// 精确工具名或通配模式，命中即按 mode 之外的显式允许处理。
+    /// An exact tool name or a glob pattern; a hit counts as an explicit allow regardless of mode.
     public var allow: [String]
-    /// 命中即拒绝，优先级最高。
+    /// A hit denies the call; highest precedence.
     public var deny: [String]
 
     public init(mode: PolicyDecision = .ask, allow: [String] = [], deny: [String] = []) {
@@ -15,7 +15,7 @@ public struct ServerPolicy: Equatable, Sendable {
     }
 }
 
-/// 完整策略。来源为 ~/.mcp-desk/policy.toml。
+/// The whole policy. Sourced from ~/.mcp-desk/policy.toml.
 public struct Policy: Equatable, Sendable {
     public var defaultMode: PolicyDecision
     public var servers: [String: ServerPolicy]
@@ -25,22 +25,22 @@ public struct Policy: Equatable, Sendable {
         self.servers = servers
     }
 
-    /// 默认策略：所有调用都要用户确认。宁可多问，不可静默放行。
+    /// Default policy: every call asks the user. Better to ask too often than to allow silently.
     public static let strict = Policy(defaultMode: .ask, servers: [:])
 }
 
 public enum PolicyEngine {
-    /// 判定一次工具调用该走哪条路径。
+    /// Decides which path a tool call takes.
     ///
-    /// 优先级：deny 命中 > allow 命中 > server.mode > default.mode
-    /// 其中 allow 命中且 server.mode 不是 deny 时直接放行。
+    /// Precedence: deny match > allow match > server.mode > default.mode
+    /// An allow match wins here unless server.mode is deny.
     public static func decide(
         policy: Policy,
         server: String,
         tool: String
     ) -> PolicyDecision {
         guard let rules = policy.servers[server] else {
-            // 未配置的 server 走全局默认，不默认放行。
+            // servers with no rules fall back to the global default, which never allows silently.
             return policy.defaultMode
         }
 
@@ -49,7 +49,7 @@ public enum PolicyEngine {
         }
 
         if rules.mode == .deny {
-            // 显式 deny 模式下的白名单命中才放行。
+            // under an explicit deny mode, only an allow-list hit gets through.
             if rules.allow.contains(where: { Glob.matches(pattern: $0, name: tool) }) {
                 return .allow
             }
@@ -63,7 +63,7 @@ public enum PolicyEngine {
         return rules.mode
     }
 
-    /// 从 policy.toml 文本解析策略。解析失败的部分回落到安全默认值。
+    /// Parses policy from policy.toml text. Anything that fails to parse falls back to the safe default.
     public static func parse(_ text: String) -> Policy {
         let doc = TomlLite.parse(text)
         var policy = Policy.strict
@@ -94,15 +94,15 @@ public enum PolicyEngine {
         return policy
     }
 
-    /// 默认 policy.toml 内容，首次启动时写入磁盘。
+    /// Contents of the default policy.toml, written to disk on first launch.
     public static let starterPolicyFile = """
     # MCP Desk policy
-    # 优先级：deny 命中 > allow 命中 > server.mode > default.mode
+    # Precedence: deny match > allow match > server.mode > default.mode
 
     [default]
     mode = "ask"
 
-    # 示例：shell 类 server 默认全禁，逐条放开
+    # Example: deny a whole class of shell servers, then allow tools one at a time
     # [servers.shell]
     # mode = "deny"
     # allow = ["run_shortcut"]
@@ -110,21 +110,21 @@ public enum PolicyEngine {
     """
 }
 
-/// 仅支持 `*` 的最简通配匹配，够用且好测。
+/// Minimal `*`-only glob matching: enough for this job and easy to test.
 public enum Glob {
     public static func matches(pattern: String, name: String) -> Bool {
         guard pattern.contains("*") else { return pattern == name }
 
         let parts = pattern.split(separator: "*", omittingEmptySubsequences: false).map(String.init)
 
-        // 无星号的边界情况在上面已返回；这里逐一按顺序消耗。
+        // the no-asterisk edge case returned above; consume the rest in order here.
         var remainder = Substring(name)
 
         for (index, part) in parts.enumerated() {
             if part.isEmpty { continue }
 
             if index == 0 {
-                // 模式不以 * 开头，必须前缀匹配
+                // the pattern has no leading *, so it has to be a prefix match
                 if !pattern.hasPrefix("*") {
                     guard remainder.hasPrefix(part) else { return false }
                     remainder = remainder.dropFirst(part.count)

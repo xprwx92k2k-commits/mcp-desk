@@ -1,13 +1,13 @@
 import Foundation
 
-/// 极简 TOML 子集解析器。
+/// A minimal TOML subset parser.
 ///
-/// 只支持本项目 policy.toml 需要的语法，刻意不引入第三方依赖：
-/// - `[section]` 与 `[section.child]`
+/// Only the syntax this project's policy.toml needs; deliberately no third-party dependency:
+/// - `[section]` and `[section.child]`
 /// - `key = "string"`
 /// - `key = ["a", "b"]`
 /// - `key = true / false`
-/// - `#` 注释
+/// - `#` comments
 public enum TomlValue: Equatable, Sendable {
     case string(String)
     case array([String])
@@ -30,7 +30,7 @@ public enum TomlValue: Equatable, Sendable {
 }
 
 public struct TomlDocument: Equatable, Sendable {
-    /// section 名 -> (key -> value)。根级 key 归入空字符串 section。
+    /// section name -> (key -> value). Root-level keys go into the empty-string section.
     public var sections: [String: [String: TomlValue]]
 
     public init(sections: [String: [String: TomlValue]] = [:]) {

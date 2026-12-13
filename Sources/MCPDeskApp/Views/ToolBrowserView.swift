@@ -1,7 +1,7 @@
 import SwiftUI
 import MCPDeskCore
 
-/// 工具浏览器：展示 `tools/list` 结果，把参数 schema 渲染成可读表格。
+/// Tool browser: shows the `tools/list` result and renders each parameter schema as a readable table.
 struct ToolBrowserView: View {
     @Bindable var model: AppModel
     let server: McpServer

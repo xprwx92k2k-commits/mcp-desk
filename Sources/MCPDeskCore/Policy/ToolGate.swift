@@ -1,10 +1,10 @@
 import Foundation
 
-/// 一次待确认的工具调用。只带必要信息，不携带参数原值。
+/// One tool call waiting for approval. Carries only what is needed, never raw argument values.
 public struct ApprovalRequest: Equatable, Sendable {
     public let server: String
     public let tool: String
-    /// 参数摘要（键名 + 长度 + 哈希前缀），可安全展示
+    /// Argument digest (key names + value length + hash prefix), safe to display
     public let argumentsDigest: String
     public let argumentCount: Int
 
@@ -16,10 +16,10 @@ public struct ApprovalRequest: Equatable, Sendable {
     }
 }
 
-/// 由 UI 层实现：弹出确认并等待用户决定。
+/// Implemented by the UI layer: present a confirmation and wait for the user.
 @MainActor
 public protocol ApprovalProvider {
-    /// 返回 true 表示放行，false 表示拒绝。
+    /// Returns true to allow, false to deny.
     func approve(_ request: ApprovalRequest) async -> Bool
 }
 
@@ -40,9 +40,9 @@ public enum ToolGateError: Error, LocalizedError, Equatable {
     }
 }
 
-/// 所有工具调用的唯一入口：先判策略，再（必要时）要用户确认，最后才真正发给 server。
+/// The only entry point for tool calls: decide the policy first, ask the user if needed, and only then send it to the server.
 ///
-/// 之所以放在 @MainActor：确认流程本身是 UI，且避免审计库跨线程共享。
+/// @MainActor because the approval flow is UI, and because it keeps the audit store off other threads.
 @MainActor
 public final class ToolGate {
 
@@ -78,7 +78,7 @@ public final class ToolGate {
                 record(server: server, tool: tool, digest: digest, outcome: .autoAllowed, duration: elapsed(since: start))
                 return result
             } catch {
-                // 执行失败也要留痕，否则审计里会缺一段。
+                // failures have to be recorded too, or the audit trail would have a hole in it
                 record(server: server, tool: tool, digest: digest, outcome: .autoAllowed, duration: elapsed(since: start))
                 throw error
             }
@@ -119,7 +119,7 @@ public final class ToolGate {
         Int(Date().timeIntervalSince(start) * 1000)
     }
 
-    /// 审计写入失败不应影响调用本身，但也不能静默丢失——暂时忽略写错误。
+    /// A failed audit write must not affect the call itself, but it must not vanish silently either; the write error is ignored for now.
     private func record(
         server: String,
         tool: String,

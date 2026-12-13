@@ -1,34 +1,34 @@
 import Foundation
 import CryptoKit
 
-/// 策略判定结果。
+/// Outcome of a policy decision.
 public enum PolicyDecision: String, Codable, Sendable, CaseIterable {
     case allow
     case ask
     case deny
 }
 
-/// 审计记录的最终结果。
+/// Final outcome recorded for an audit event.
 public enum AuditOutcome: String, Codable, Sendable, CaseIterable {
-    /// 策略允许，或用户在弹窗中批准
+    /// Allowed by policy, or approved by the user in the sheet
     case allowed
-    /// 策略拒绝，或用户在弹窗中拒绝
+    /// Denied by policy, or by the user in the sheet
     case denied
-    /// 命中 allow 规则自动放行，未打扰用户
+    /// Matched an allow rule and ran without bothering the user
     case autoAllowed
 }
 
-/// 一条审计记录。写入本地 SQLite，不外传。
+/// One audit event. Written to local SQLite and never sent anywhere.
 public struct AuditEvent: Identifiable, Equatable, Sendable {
     public let id: UUID
     public let timestamp: Date
     public let server: String
     public let tool: String
-    /// 参数摘要（脱敏 + 截断），不存原始参数值。
+    /// Argument digest (scrubbed and truncated); raw argument values are never stored.
     public let argumentsDigest: String
     public let outcome: AuditOutcome
     public let durationMs: Int?
-    /// 调用来源客户端标识，可为空。
+    /// Optional identifier of the calling client.
     public let caller: String?
 
     public init(
@@ -53,13 +53,13 @@ public struct AuditEvent: Identifiable, Equatable, Sendable {
 }
 
 public enum ArgumentsDigest {
-    /// 参数编码为 JSON。调用方先编码成 Data，跨 actor 传递时才是 Sendable。
+    /// Arguments encoded as JSON. The caller encodes to Data first, which is what makes it Sendable across actors.
     public static func encode(_ arguments: [String: Any]) -> Data {
         (try? JSONSerialization.data(withJSONObject: arguments, options: [.withoutEscapingSlashes]))
             ?? Data("{}".utf8)
     }
 
-    /// 只保留参数的键名与值的长度/哈希，避免审计日志泄露密钥、文件内容。
+    /// Keeps only argument key names plus each value's length/hash, so the audit log cannot leak secrets or file contents.
     public static func make(from arguments: [String: Any]) -> String {
         guard !arguments.isEmpty else { return "—" }
         let keys = arguments.keys.sorted()

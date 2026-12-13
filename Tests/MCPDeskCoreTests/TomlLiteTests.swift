@@ -25,7 +25,7 @@ final class TomlLiteTests: XCTestCase {
         [default]
         mode = "allow"
         """)
-        XCTAssertEqual(doc.sections.count, 2) // 根 section + default
+        XCTAssertEqual(doc.sections.count, 2) // root section + default
         XCTAssertEqual(doc["default"]?["mode"]?.stringValue, "allow")
     }
 

@@ -3,7 +3,7 @@ import Foundation
 import Observation
 import MCPDeskCore
 
-/// UI 层的单一状态源。所有磁盘与策略读写都经这里，视图不直接碰文件系统。
+/// Single source of truth for the UI layer. All disk and policy access goes through here; views never touch the filesystem.
 @MainActor
 @Observable
 public final class AppModel {
@@ -35,7 +35,7 @@ public final class AppModel {
     public var servers: [McpServer] = []
     public var selectedServerName: String? {
         didSet {
-            // 切换选中项时清掉上一个 server 的工具与连接状态，避免串台。
+            // switching selection clears the previous server's tools and connection state so they cannot bleed over
             guard oldValue != selectedServerName else { return }
             connection = .idle
             tools = []
@@ -51,9 +51,9 @@ public final class AppModel {
     public var connection: ConnectionState = .idle
     public var tools: [McpTool] = []
     public var sessionDetail: String = ""
-    /// 最近一次工具调用的结果或错误，展示在工具卡片下方。
+    /// Result or error of the most recent tool call, shown under the tool card.
     public var lastRunText: String?
-    /// 最近一次策略写回的提示。
+    /// Notice from the most recent policy write-back.
     public var policyNotice: String?
 
     public let approval = ApprovalCenter()
@@ -84,7 +84,7 @@ public final class AppModel {
         }
     }
 
-    // MARK: - 生命周期
+    // MARK: - Lifecycle
 
     private func bootstrap() {
         loadPolicy()
@@ -116,7 +116,7 @@ public final class AppModel {
 
     public func importFromClients() {
         let imported = importer.importAll()
-        // 保留用户手动添加、但配置里没有的条目
+        // keep entries the user added by hand that are absent from the config files
         let importedNames = Set(imported.map(\.name))
         let manual = servers.filter { $0.source == nil && !importedNames.contains($0.name) }
         servers = imported + manual
@@ -142,7 +142,7 @@ public final class AppModel {
         }
     }
 
-    // MARK: - 操作
+    // MARK: - Actions
 
     public func add(server: McpServer) {
         guard !servers.contains(where: { $0.name == server.name }) else { return }
@@ -166,9 +166,9 @@ public final class AppModel {
         PolicyEngine.decide(policy: policy, server: server, tool: tool)
     }
 
-    // MARK: - 会话
+    // MARK: - Session
 
-    /// 拉起 server 进程、完成握手并拉取工具清单。
+    /// Launches the server process, completes the handshake and fetches the tool list.
     public func loadTools(for server: McpServer) async {
         connection = .connecting
         tools = []
@@ -191,7 +191,7 @@ public final class AppModel {
         }
     }
 
-    /// 经由门禁执行一次工具调用：策略判定 → 必要时确认 → 执行 → 写审计。
+    /// Runs one tool call through the gate: decide -> confirm if needed -> execute -> write the audit record.
     public func run(_ tool: McpTool) async {
         guard let server = selectedServer, let session = sessions[server.name] else {
             lastRunText = "Connect the server first."
@@ -219,7 +219,7 @@ public final class AppModel {
         reloadAudit()
     }
 
-    /// 用户勾了「记住这次决定」时，把规则写进 policy.toml。
+    /// Writes the rule into policy.toml when the user ticks "remember this decision".
     private func applyRememberedDecision() {
         guard let resolution = approval.lastResolution else { return }
         approval.clearLastResolution()

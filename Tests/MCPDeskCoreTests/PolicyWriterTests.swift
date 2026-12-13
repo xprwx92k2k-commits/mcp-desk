@@ -8,7 +8,7 @@ final class PolicyWriterTests: XCTestCase {
     [default]
     mode = "ask"
 
-    # shell 默认全禁
+    # shell servers are denied by default
     [servers.shell]
     mode = "deny"
     allow = ["run_shortcut"]
@@ -19,8 +19,8 @@ final class PolicyWriterTests: XCTestCase {
             PolicyWriter.upsert(text: base, server: "shell", tool: "open_app", allow: true)
         )
         XCTAssertTrue(updated.contains("allow = [\"run_shortcut\", \"open_app\"]"))
-        // 注释必须保留
-        XCTAssertTrue(updated.contains("# shell 默认全禁"))
+        // comments must survive
+        XCTAssertTrue(updated.contains("# shell servers are denied by default"))
     }
 
     func testAddsDenyListWhenKeyMissing() throws {
@@ -103,7 +103,7 @@ final class PolicyWriterTests: XCTestCase {
         let updated = try XCTUnwrap(PolicyWriter.upsert(text: text, server: "shell", tool: "x", allow: false))
         let policy = PolicyEngine.parse(updated)
         XCTAssertEqual(policy.servers["shell"]?.deny, ["x"])
-        // other 分组不该被连带写入（解析器对未声明的键返回空数组）
+        // the other group must not be written along with it (the parser returns an empty array for undeclared keys)
         XCTAssertEqual(policy.servers["other"]?.deny, [])
     }
 }

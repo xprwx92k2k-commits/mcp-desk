@@ -1,12 +1,12 @@
 import SwiftUI
 
-/// 全局视觉规范。所有颜色、字体、间距只从这里取，禁止在视图里写死。
+/// Global visual language. Every color, font and spacing value comes from here; views must never hard-code one.
 public enum Theme {
 
-    // MARK: - 颜色（全部走系统语义色，自动适配深色模式）
+    // MARK: - Colors (system semantic colors only, so dark mode follows for free)
 
     public enum ColorToken {
-        /// 唯一强调色
+        /// The single accent color
         public static let accent = Color(red: 0.039, green: 0.518, blue: 1.0) // #0A84FF
         public static let textPrimary = Color(nsColor: .labelColor)
         public static let textSecondary = Color(nsColor: .secondaryLabelColor)
@@ -19,7 +19,7 @@ public enum Theme {
         public static let success = Color(nsColor: .systemGreen)
     }
 
-    // MARK: - 字体
+    // MARK: - Typography
 
     public enum Typography {
         public static let title = Font.system(size: 17, weight: .semibold, design: .default)
@@ -30,7 +30,7 @@ public enum Theme {
         public static let mono = Font.system(size: 12, weight: .regular, design: .monospaced)
     }
 
-    // MARK: - 尺寸
+    // MARK: - Sizing
 
     public enum Metrics {
         public static let cornerRadius: CGFloat = 10
@@ -44,9 +44,9 @@ public enum Theme {
     }
 }
 
-// MARK: - 复用组件
+// MARK: - Shared components
 
-/// 连接状态小圆点。不用大面积色块。
+/// Connection status dot. No large color fills.
 public struct StatusDot: View {
     public enum State {
         case connected, pending, idle, error
@@ -74,7 +74,7 @@ public struct StatusDot: View {
     }
 }
 
-/// 统一空状态：一句说明 + 一个主按钮，不留空白页。
+/// Shared empty state: one sentence plus a primary button, never a blank page.
 public struct EmptyStateView: View {
     let title: String
     let message: String

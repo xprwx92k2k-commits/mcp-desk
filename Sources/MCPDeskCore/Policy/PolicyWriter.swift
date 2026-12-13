@@ -1,13 +1,13 @@
 import Foundation
 
-/// 把「永远允许 / 永远拒绝」写回 policy.toml。
+/// Writes "always allow / always deny" back into policy.toml.
 ///
-/// 刻意采用「只改目标行」的文本编辑，而不是整体反序列化再重写：
-/// 用户的注释、分组和排版都要保留，否则这个功能会毁掉他们手写的配置。
+/// Deliberately a line-level text edit rather than a deserialize-and-rewrite pass:
+/// The user's comments, grouping and layout all have to survive, or this feature would wreck a hand-written config.
 public enum PolicyWriter {
 
-    /// 往指定 server 的 allow/deny 列表里加一个工具名。
-    /// 返回 nil 表示当前文件结构不支持安全自动修改（例如多行数组），调用方应提示用户手动编辑。
+    /// Appends one tool name to the allow/deny list of the given server.
+    /// Returns nil when the current file shape cannot be edited safely (a multi-line array, say); the caller should ask the user to edit it by hand.
     public static func upsert(
         text: String,
         server: String,
@@ -18,7 +18,7 @@ public enum PolicyWriter {
         var lines = text.components(separatedBy: "\n")
 
         guard let sectionIndex = sectionIndex(of: server, in: lines) else {
-            // 没有该 server 的分组：在文件末尾补一段，只写列表，mode 继续继承全局默认。
+            // no group for this server yet: append one at the end of the file, write the list only, and let mode keep inheriting the global default.
             var appended = lines
             while let last = appended.last, last.trimmingCharacters(in: .whitespaces).isEmpty {
                 appended.removeLast()
@@ -36,7 +36,7 @@ public enum PolicyWriter {
             guard let parsed = parseKey(lines[index]) else { continue }
             guard parsed.key == key else { continue }
 
-            // 多行数组或非数组值：不动，交回用户。
+            // multi-line array or a non-array value: leave it alone and hand it back to the user.
             let value = parsed.value.trimmingCharacters(in: .whitespaces)
             guard value.hasPrefix("["), value.hasSuffix("]") else { return nil }
 
@@ -50,12 +50,12 @@ public enum PolicyWriter {
             return lines.joined(separator: "\n")
         }
 
-        // 分组存在但没有这个键：紧跟标题行插入。
+        // the group exists but lacks this key: insert right after the header line.
         lines.insert("\(key) = [\"\(tool)\"]", at: sectionIndex + 1)
         return lines.joined(separator: "\n")
     }
 
-    // MARK: - 解析
+    // MARK: - Parsing
 
     private static func sectionIndex(of server: String, in lines: [String]) -> Int? {
         let wanted = "[servers.\(server)]"

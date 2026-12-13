@@ -22,7 +22,7 @@ struct RootView: View {
         }
     }
 
-    /// 弹窗关闭即视为拒绝，避免出现「关掉弹窗却被放行」。
+    /// Closing the sheet counts as a denial, so dismissing it can never let a call through.
     private var approvalBinding: Binding<Bool> {
         Binding(
             get: { model.approval.pending != nil },

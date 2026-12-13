@@ -1,6 +1,6 @@
 import Foundation
 
-/// 工具参数表中的一行，用于把 JSON Schema 渲染成可读表格。
+/// One row of the tool parameter table; renders a JSON Schema property as a readable row.
 public struct ToolParameter: Equatable, Sendable, Identifiable {
     public var id: String { name }
     public let name: String
@@ -16,7 +16,7 @@ public struct ToolParameter: Equatable, Sendable, Identifiable {
     }
 }
 
-/// 某个 server 暴露的一个工具。
+/// One tool exposed by a server.
 public struct McpTool: Identifiable, Equatable, Sendable {
     public var id: String { "\(server).\(name)" }
 
@@ -34,9 +34,9 @@ public struct McpTool: Identifiable, Equatable, Sendable {
 }
 
 extension McpTool {
-    /// 从 `tools/list` 返回的单个工具 JSON 构造模型。
+    /// Builds the model from one tool entry returned by `tools/list`.
     ///
-    /// 期望结构：
+    /// Expected shape:
     /// ```json
     /// { "name": "read_file", "description": "...",
     ///   "inputSchema": { "properties": { "path": { "type": "string", "description": "..." } },
@@ -50,7 +50,7 @@ extension McpTool {
         if let schema = json["inputSchema"] as? [String: Any],
            let properties = schema["properties"] as? [String: Any] {
             let required = Set((schema["required"] as? [String]) ?? [])
-            // 保持稳定顺序，避免每次渲染顺序跳动。
+            // keep a stable order so rows do not jump around between renders
             for key in properties.keys.sorted() {
                 let prop = properties[key] as? [String: Any] ?? [:]
                 parameters.append(
