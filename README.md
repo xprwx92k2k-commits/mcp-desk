@@ -3,8 +3,8 @@
 **A native macOS control panel for your MCP servers.**
 Stop editing JSON. See your tools, approve what runs, audit everything.
 
-> Status: early development (v0.1.0 in progress). Server registry, policy engine, audit
-> log, stdio tool browser and the Touch ID approval gate all work today.
+> Status: **v0.1.0**. Server registry, stdio tool browser, policy engine, Touch ID
+> approval gate and the local audit log all work today. See the roadmap for what's next.
 
 ## Why
 
