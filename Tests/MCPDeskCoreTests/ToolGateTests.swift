@@ -7,8 +7,10 @@ final class ToolGateTests: XCTestCase {
     private var dbPath: String!
     private var audit: AuditStore!
 
+    // Not calling super here: on the Swift 6.0 toolchain in CI, passing the
+    // non-Sendable XCTestCase across the isolation boundary trips
+    // "sending value of non-Sendable type 'XCTestCase' risks causing data races".
     override func setUp() async throws {
-        try await super.setUp()
         dbPath = FileManager.default.temporaryDirectory
             .appending(path: "gate-\(UUID().uuidString).sqlite")
             .path
@@ -18,7 +20,6 @@ final class ToolGateTests: XCTestCase {
     override func tearDown() async throws {
         audit = nil
         try? FileManager.default.removeItem(atPath: dbPath)
-        try await super.tearDown()
     }
 
     private func fixtureServer() throws -> McpServer {
