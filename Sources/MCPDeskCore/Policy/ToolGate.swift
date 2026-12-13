@@ -31,11 +31,11 @@ public enum ToolGateError: Error, LocalizedError, Equatable {
     public var errorDescription: String? {
         switch self {
         case .deniedByPolicy(let server, let tool):
-            return "策略拒绝：\(server).\(tool)"
+            return "Blocked by policy: \(server).\(tool)"
         case .deniedByUser(let server, let tool):
-            return "已拒绝：\(server).\(tool)"
+            return "Denied: \(server).\(tool)"
         case .noApprover(let server, let tool):
-            return "需要确认但当前没有确认界面：\(server).\(tool)"
+            return "Needs approval but no approval UI is attached: \(server).\(tool)"
         }
     }
 }

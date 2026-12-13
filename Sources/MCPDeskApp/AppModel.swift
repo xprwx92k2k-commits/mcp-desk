@@ -234,21 +234,21 @@ public final class AppModel {
 
     public func rememberRule(server: String, tool: String, allow: Bool) {
         guard let text = try? String(contentsOf: policyURL, encoding: .utf8) else {
-            policyNotice = "policy.toml 不存在，无法写入"
+            policyNotice = "policy.toml is missing, nothing to write"
             return
         }
 
         guard let updated = PolicyWriter.upsert(text: text, server: server, tool: tool, allow: allow) else {
-            policyNotice = "policy.toml 结构无法安全自动修改（例如多行数组），请手动编辑"
+            policyNotice = "policy.toml uses a shape that cannot be edited automatically (a multi-line array, for example) — edit it by hand"
             return
         }
 
         do {
             try updated.write(to: policyURL, atomically: true, encoding: .utf8)
             loadPolicy()
-            policyNotice = "已写入 policy.toml：\(server).\(tool) → \(allow ? "allow" : "deny")"
+            policyNotice = "Wrote policy.toml: \(server).\(tool) → \(allow ? "allow" : "deny")"
         } catch {
-            policyNotice = "写入失败：\(error.localizedDescription)"
+            policyNotice = "Write failed: \(error.localizedDescription)"
         }
     }
 

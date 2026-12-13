@@ -38,8 +38,8 @@ public enum Theme {
         public static let spacing: CGFloat = 12
         public static let spacingLoose: CGFloat = 20
         public static let sidebarWidth: CGFloat = 200
-        public static let windowWidth: CGFloat = 820
-        public static let windowHeight: CGFloat = 560
+        public static let windowWidth: CGFloat = 1040
+        public static let windowHeight: CGFloat = 700
         public static let contentPadding: CGFloat = 20
     }
 }

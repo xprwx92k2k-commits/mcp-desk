@@ -1,6 +1,6 @@
 cask "mcp-desk" do
-  version "0.1.0"
-  sha256 "e61314c1ee6978183fd30bb9b8adc0f30825ed1381ba2e0e9c6748dab128ed5b"
+  version "0.1.1"
+  sha256 "654938d879ee8845e33ef74ff554c9939062966cf124c33a54670fc40b70767a"
 
   url "https://github.com/xprwx92k2k-commits/mcp-desk/releases/download/v#{version}/MCPDesk-#{version}.zip"
   name "MCP Desk"

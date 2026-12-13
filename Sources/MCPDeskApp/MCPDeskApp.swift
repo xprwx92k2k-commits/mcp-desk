@@ -23,6 +23,11 @@ struct MCPDeskApp: App {
             width: Theme.Metrics.windowWidth,
             height: Theme.Metrics.windowHeight
         )
+        .defaultLaunchBehavior(
+            ProcessInfo.processInfo.arguments.contains("--show-window")
+                ? .presented
+                : .suppressed
+        )
         .commands {
             CommandGroup(replacing: .newItem) {
                 Button("Import Server Configs") {

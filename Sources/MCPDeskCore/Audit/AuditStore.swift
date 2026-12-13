@@ -10,8 +10,8 @@ public final class AuditStore {
 
         public var errorDescription: String? {
             switch self {
-            case .openFailed(let message): return "打开审计库失败：\(message)"
-            case .executeFailed(let message): return "执行 SQL 失败：\(message)"
+            case .openFailed(let message): return "Failed to open the audit database: \(message)"
+            case .executeFailed(let message): return "SQL execution failed: \(message)"
             }
         }
     }

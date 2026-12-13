@@ -162,11 +162,11 @@ private struct ToolCard: View {
     private var parameterHeader: some View {
         HStack(spacing: Theme.Metrics.spacingTight) {
             Text("PARAMETER")
-                .frame(width: 140, alignment: .leading)
+                .frame(width: 118, alignment: .leading)
             Text("TYPE")
-                .frame(width: 80, alignment: .leading)
+                .frame(width: 62, alignment: .leading)
             Text("REQUIRED")
-                .frame(width: 64, alignment: .leading)
+                .frame(width: 56, alignment: .leading)
             Text("DESCRIPTION")
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -179,22 +179,23 @@ private struct ToolCard: View {
             Text(parameter.name)
                 .font(Theme.Typography.mono)
                 .foregroundStyle(Theme.ColorToken.textPrimary)
-                .frame(width: 140, alignment: .leading)
+                .frame(width: 118, alignment: .leading)
                 .lineLimit(1)
             Text(parameter.type)
                 .font(Theme.Typography.mono)
                 .foregroundStyle(Theme.ColorToken.textSecondary)
-                .frame(width: 80, alignment: .leading)
+                .frame(width: 62, alignment: .leading)
                 .lineLimit(1)
             Text(parameter.required ? "yes" : "—")
                 .font(Theme.Typography.caption)
                 .foregroundStyle(parameter.required ? Theme.ColorToken.textSecondary : Theme.ColorToken.textTertiary)
-                .frame(width: 64, alignment: .leading)
+                .frame(width: 56, alignment: .leading)
             Text(parameter.description)
                 .font(Theme.Typography.caption)
                 .foregroundStyle(Theme.ColorToken.textTertiary)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .lineLimit(1)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 }

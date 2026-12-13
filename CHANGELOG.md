@@ -5,6 +5,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-14
+
+### Fixed
+- Default window was too narrow for the three-column layout: the tool detail pane was clipped on first launch (820×560 → 1040×700 points)
+- Parameter descriptions in the tool card were cut off with an ellipsis; the column now has room and wraps to two lines
+- Every error surfaced in the UI (gate decisions, session failures, policy write-back, audit store) was in Chinese while the rest of the interface is English
+
+### Added
+- `--show-window` launch argument that presents the main window at startup, for screen recording and scripted demos
+- README demo GIF and screenshots under `docs/screenshots/`
+
 ### Added
 - Server registry with automatic import from Cursor, Claude Desktop, Claude Code and VS Code configs (read-only, originals untouched)
 - Policy engine: `allow` / `ask` / `deny` per `server.tool`, `*` glob support, deny-first precedence, fail-safe fallback to `ask`

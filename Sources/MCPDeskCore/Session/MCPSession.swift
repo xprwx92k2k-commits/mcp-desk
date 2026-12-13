@@ -17,13 +17,13 @@ public actor MCPSession {
 
         public var errorDescription: String? {
             switch self {
-            case .alreadyConnected: return "会话已连接"
-            case .launchFailed(let message): return "无法启动 server：\(message)"
-            case .notConnected: return "会话未连接"
-            case .timeout(let method): return "\(method) 超时未响应"
-            case .transportClosed: return "server 进程已退出"
-            case .protocolError(let message): return "协议错误：\(message)"
-            case .rpcError(let code, let message): return "server 返回错误 \(code)：\(message)"
+            case .alreadyConnected: return "Session already connected"
+            case .launchFailed(let message): return "Failed to launch server: \(message)"
+            case .notConnected: return "Session not connected"
+            case .timeout(let method): return "Server did not answer \(method) in time"
+            case .transportClosed: return "Server process exited"
+            case .protocolError(let message): return "Protocol error: \(message)"
+            case .rpcError(let code, let message): return "Server returned error \(code): \(message)"
             }
         }
     }

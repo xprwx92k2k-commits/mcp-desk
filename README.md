@@ -3,8 +3,10 @@
 **A native macOS control panel for your MCP servers.**
 Stop editing JSON. See your tools, approve what runs, audit everything.
 
-> Status: **v0.1.0**. Server registry, stdio tool browser, policy engine, Touch ID
+> Status: **v0.1.1**. Server registry, stdio tool browser, policy engine, Touch ID
 > approval gate and the local audit log all work today. See the roadmap for what's next.
+
+![Adding a server, loading its tools, running a policy-approved call and checking the audit log](docs/screenshots/demo.gif)
 
 ## Why
 
@@ -42,10 +44,17 @@ Requires macOS 15+ and Swift 6. Apple Silicon only; Intel and Windows are out of
 
 ## Screenshots
 
-<!-- 截图占位：录完 docs/recording.md 里的分镜后，把下面三行的注释去掉 -->
-<!-- ![Approval flow](docs/screenshots/approval.gif) -->
-<!-- ![Tool browser](docs/screenshots/tools.png) -->
-<!-- ![Audit log](docs/screenshots/audit.png) -->
+Every tool the server exposes, with the policy decision for that tool printed right on its card:
+
+![Tool browser](docs/screenshots/hero.png)
+
+A call that is not pre-approved stops at a native sheet. Touch ID or your password — or nothing runs:
+
+![Approval sheet](docs/screenshots/approval.png)
+
+Every outcome lands in the local SQLite log, including the ones you denied:
+
+![Audit log](docs/screenshots/audit.png)
 
 ## How a call is gated
 
