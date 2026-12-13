@@ -3,8 +3,8 @@
 **A native macOS control panel for your MCP servers.**
 Stop editing JSON. See your tools, approve what runs, audit everything.
 
-> Status: early development (v0.1.0 in progress). Server registry, policy engine and
-> local audit log work today; the approval prompt and tool browser land next.
+> Status: early development (v0.1.0 in progress). Server registry, policy engine, audit
+> log and the stdio tool browser work today; the approval prompt lands next.
 
 ## Why
 
@@ -12,10 +12,10 @@ Every MCP client today asks you to hand-edit a JSON file, then runs tools with n
 visibility and no consent step. MCP Desk is a native Swift menu bar app that manages
 all your servers — Node, Python or Swift — from one place:
 
-- **Server registry** — imports your existing Cursor / Claude Desktop / Claude Code configs automatically, without touching them
+- **Server registry** — imports your existing Cursor / Claude Desktop / Claude Code configs automatically, without touching those files, or add one by hand
+- **Tool browser** — starts the server over stdio, completes the `initialize` handshake and renders every tool's parameter schema as a table
 - **Permission gates** — `allow` / `ask` / `deny` per `server.tool`, evaluated by a small policy engine with glob support
 - **Local audit log** — every decision recorded in SQLite, searchable and exportable, with argument values hashed instead of stored
-- **Tool browser** — reads `tools/list` and renders each tool's schema as a table (in progress)
 
 No cloud. No account. Nothing leaves the machine.
 
@@ -69,10 +69,10 @@ swift test           # 23 unit tests, no network
 
 ## Roadmap
 
-- [x] Server registry with config auto-import
+- [x] Server registry with config auto-import and manual add
 - [x] Policy engine (`allow` / `ask` / `deny` + globs)
 - [x] Local SQLite audit log with search and CSV export
-- [ ] stdio session: `initialize` + `tools/list` + tool browser
+- [x] stdio session: `initialize` + `tools/list` (with cursor pagination) + tool browser
 - [ ] Native approval prompt with Touch ID
 - [ ] Menu bar badge for pending approvals
 - [ ] Homebrew cask release

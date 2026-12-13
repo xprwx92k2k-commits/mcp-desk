@@ -3,17 +3,12 @@ import MCPDeskCore
 
 struct ServersView: View {
     @Bindable var model: AppModel
+    @State private var showAddSheet = false
 
     var body: some View {
         Group {
             if model.servers.isEmpty {
-                EmptyStateView(
-                    title: "No MCP servers yet",
-                    message: "MCP Desk can import server definitions from Cursor, Claude Desktop and Claude Code, or you can add one by hand.",
-                    actionTitle: "Import from clients"
-                ) {
-                    model.importFromClients()
-                }
+                emptyState
             } else {
                 HSplitView {
                     serverList
@@ -24,6 +19,36 @@ struct ServersView: View {
             }
         }
         .padding(Theme.Metrics.contentPadding)
+        .sheet(isPresented: $showAddSheet) {
+            AddServerSheet(model: model)
+        }
+    }
+
+    private var emptyState: some View {
+        VStack(spacing: Theme.Metrics.spacing) {
+            Text("No MCP servers yet")
+                .font(Theme.Typography.section)
+                .foregroundStyle(Theme.ColorToken.textPrimary)
+            Text("MCP Desk imports server definitions from Cursor, Claude Desktop, Claude Code and VS Code without touching those files — or you can add one by hand.")
+                .font(Theme.Typography.secondary)
+                .foregroundStyle(Theme.ColorToken.textSecondary)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: 380)
+
+            HStack(spacing: Theme.Metrics.spacingTight) {
+                Button("Import from clients") {
+                    model.importFromClients()
+                }
+                .buttonStyle(.bordered)
+
+                Button("Add server") {
+                    showAddSheet = true
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(Theme.ColorToken.accent)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private var serverList: some View {
@@ -33,6 +58,13 @@ struct ServersView: View {
                     .font(Theme.Typography.title)
                     .foregroundStyle(Theme.ColorToken.textPrimary)
                 Spacer()
+                Button {
+                    showAddSheet = true
+                } label: {
+                    Image(systemName: "plus")
+                }
+                .buttonStyle(.borderless)
+                .help("Add server manually")
                 Button {
                     model.importFromClients()
                 } label: {
@@ -63,6 +95,7 @@ struct ServersView: View {
                 VStack(alignment: .leading, spacing: Theme.Metrics.spacingLoose) {
                     header(server)
                     commandCard(server)
+                    ToolBrowserView(model: model, server: server)
                     policyCard(server)
                 }
                 .padding(Theme.Metrics.spacing)

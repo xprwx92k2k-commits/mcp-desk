@@ -23,7 +23,8 @@ let package = Package(
         .testTarget(
             name: "MCPDeskCoreTests",
             dependencies: ["MCPDeskCore"],
-            path: "Tests/MCPDeskCoreTests"
+            path: "Tests/MCPDeskCoreTests",
+            resources: [.copy("Fixtures")]
         )
     ]
 )

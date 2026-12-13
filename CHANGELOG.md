@@ -13,3 +13,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - SwiftUI shell: menu bar extra with server summary, sidebar navigation, server list with enable toggles, command and policy detail, audit table with search, settings view
 - Design system module (`Theme`) as the single source for colors, typography and metrics
 - `.app` bundling script and CI workflow (build + test on macOS 15)
+- `MCPSession`: stdio JSON-RPC transport — process launch, `initialize` handshake, `tools/list` with `nextCursor` pagination, `tools/call`, per-request 20s timeout, clean failure on process exit
+- Tool browser UI: per-tool card with summary, policy badge and parameter table (name / type / required / description), connection error surface
+- Manual "Add server" sheet with duplicate-name and missing-command checks
+- `MCPDESK_TRACE=<file>` diagnostic switch that logs every JSON-RPC frame
+- 7 process-level integration tests running a real shell-based fake MCP server
+
+### Fixed
+- Outgoing JSON-RPC must not escape slashes (`tools\/list`); `JSONSerialization` now uses `.withoutEscapingSlashes`, otherwise servers doing literal string matching never respond

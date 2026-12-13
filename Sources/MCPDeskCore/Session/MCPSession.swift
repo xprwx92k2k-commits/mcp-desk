@@ -1,0 +1,292 @@
+import Foundation
+
+/// 一条 MCP server 的 stdio 会话。
+///
+/// 负责：拉起子进程、JSON-RPC 2.0 收发、`initialize` 握手、`tools/list` 分页、`tools/call`。
+/// 刻意不做策略判定——那是 PolicyEngine 的事，会话只负责「能不能跑通」。
+public actor MCPSession {
+
+    public enum SessionError: Error, LocalizedError, Equatable {
+        case alreadyConnected
+        case launchFailed(String)
+        case notConnected
+        case timeout(String)
+        case transportClosed
+        case protocolError(String)
+        case rpcError(code: Int, message: String)
+
+        public var errorDescription: String? {
+            switch self {
+            case .alreadyConnected: return "会话已连接"
+            case .launchFailed(let message): return "无法启动 server：\(message)"
+            case .notConnected: return "会话未连接"
+            case .timeout(let method): return "\(method) 超时未响应"
+            case .transportClosed: return "server 进程已退出"
+            case .protocolError(let message): return "协议错误：\(message)"
+            case .rpcError(let code, let message): return "server 返回错误 \(code)：\(message)"
+            }
+        }
+    }
+
+    /// 建连与单次请求的超时时间。
+    public static let requestTimeout: Duration = .seconds(20)
+
+    /// 握手时 server 返回的身份与协议版本。
+    public struct ServerInfo: Sendable, Equatable {
+        public let name: String
+        public let version: String
+        public let protocolVersion: String
+    }
+
+    private let server: McpServer
+    private var process: Process?
+    private var stdinHandle: FileHandle?
+    private var stdoutHandle: FileHandle?
+    private var readBuffer = Data()
+    private var pending: [Int: CheckedContinuation<[String: Any], Error>] = [:]
+    private var nextRequestID = 1
+    private var closed = false
+
+    public private(set) var info: ServerInfo?
+
+    public init(server: McpServer) {
+        self.server = server
+    }
+
+    deinit {
+        process?.terminate()
+    }
+
+    // MARK: - 生命周期
+
+    /// 拉起进程并完成握手，返回该 server 暴露的工具。
+    public func connect() async throws -> [McpTool] {
+        guard process == nil else { throw SessionError.alreadyConnected }
+        try startProcess()
+
+        let result = try await request(
+            method: "initialize",
+            params: [
+                "protocolVersion": "2025-06-18",
+                "capabilities": [String: Any](),
+                "clientInfo": ["name": "mcp-desk", "version": "0.1.0"]
+            ]
+        )
+
+        let serverInfo = result["serverInfo"] as? [String: Any] ?? [:]
+        info = ServerInfo(
+            name: (serverInfo["name"] as? String) ?? server.name,
+            version: (serverInfo["version"] as? String) ?? "",
+            protocolVersion: (result["protocolVersion"] as? String) ?? ""
+        )
+
+        try send(["jsonrpc": "2.0", "method": "notifications/initialized"])
+
+        return try await listTools()
+    }
+
+    public func disconnect() {
+        closed = true
+        stdoutHandle?.readabilityHandler = nil
+        stdinHandle?.closeFile()
+        process?.terminate()
+        process = nil
+        failAllPending(with: SessionError.transportClosed)
+    }
+
+    // MARK: - 协议方法
+
+    /// 取全部工具，自动跟随 `nextCursor` 分页。
+    public func listTools() async throws -> [McpTool] {
+        var tools: [McpTool] = []
+        var cursor: String?
+
+        // 防御性上限，避免 server 返回环形 cursor 时死循环。
+        for _ in 0..<50 {
+            var params: [String: Any] = [:]
+            if let cursor { params["cursor"] = cursor }
+
+            let result = try await request(method: "tools/list", params: params)
+            let rawTools = (result["tools"] as? [[String: Any]]) ?? []
+            tools += rawTools.compactMap {
+                McpTool.fromJSON($0, server: server.name)
+            }
+
+            guard let next = result["nextCursor"] as? String, !next.isEmpty else { break }
+            cursor = next
+        }
+
+        return tools
+    }
+
+    /// 一次 tool 调用的可读结果。
+    public struct ToolResult: Sendable, Equatable {
+        public let text: String
+        public let isError: Bool
+
+        public init(text: String, isError: Bool) {
+            self.text = text
+            self.isError = isError
+        }
+    }
+
+    public func callTool(name: String, arguments: [String: Any]) async throws -> ToolResult {
+        let result = try await request(
+            method: "tools/call",
+            params: ["name": name, "arguments": arguments]
+        )
+
+        let blocks = (result["content"] as? [[String: Any]]) ?? []
+        let text = blocks.compactMap { $0["text"] as? String }.joined(separator: "\n")
+        let isError = (result["isError"] as? Bool) ?? false
+        return ToolResult(text: text, isError: isError)
+    }
+
+    // MARK: - 进程与管道
+
+    private func startProcess() throws {
+        let process = Process()
+        let stdoutPipe = Pipe()
+        let stdinPipe = Pipe()
+
+        if server.command.hasPrefix("/") {
+            process.executableURL = URL(fileURLWithPath: server.command)
+            process.arguments = server.args
+        } else {
+            // 依赖 PATH 查找（npx、uvx、python3 等）
+            process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
+            process.arguments = [server.command] + server.args
+        }
+
+        var environment = ProcessInfo.processInfo.environment
+        for (key, value) in server.env { environment[key] = value }
+        process.environment = environment
+
+        process.standardOutput = stdoutPipe
+        process.standardError = FileHandle.nullDevice
+        process.standardInput = stdinPipe
+
+        stdoutPipe.fileHandleForReading.readabilityHandler = { [weak self] handle in
+            let chunk = handle.availableData
+            guard !chunk.isEmpty else { return }
+            Task { await self?.ingest(chunk) }
+        }
+
+        process.terminationHandler = { [weak self] _ in
+            Task { await self?.handleTermination() }
+        }
+
+        do {
+            try process.run()
+        } catch {
+            throw SessionError.launchFailed(error.localizedDescription)
+        }
+
+        self.process = process
+        self.stdinHandle = stdinPipe.fileHandleForWriting
+        self.stdoutHandle = stdoutPipe.fileHandleForReading
+        self.closed = false
+    }
+
+    private func handleTermination() {
+        stdoutHandle?.readabilityHandler = nil
+        failAllPending(with: SessionError.transportClosed)
+        process = nil
+    }
+
+    // MARK: - 收发
+
+    private func send(_ object: [String: Any]) throws {
+        guard let stdinHandle else { throw SessionError.notConnected }
+        // 必须关掉斜杠转义：默认会输出 "tools\/list"，不少 server 侧实现按字面匹配字符串，会直接不响应。
+        var payload = try JSONSerialization.data(withJSONObject: object, options: [.withoutEscapingSlashes])
+        payload.append(0x0A)
+        trace("SEND \(String(decoding: payload, as: UTF8.self))")
+        try stdinHandle.write(contentsOf: payload)
+    }
+
+    /// 设置 MCPDESK_TRACE=<文件路径> 可把收发内容落到文件，便于排查 server 兼容问题。
+    private func trace(_ line: String) {
+        guard let path = ProcessInfo.processInfo.environment["MCPDESK_TRACE"] else { return }
+        let text = line.hasSuffix("\n") ? line : line + "\n"
+        guard let handle = FileHandle(forWritingAtPath: path) else { return }
+        handle.seekToEndOfFile()
+        handle.write(Data(text.utf8))
+        try? handle.close()
+    }
+
+    private func request(method: String, params: [String: Any]) async throws -> [String: Any] {
+        guard process != nil, !closed else { throw SessionError.notConnected }
+
+        let id = nextRequestID
+        nextRequestID += 1
+
+        return try await withCheckedThrowingContinuation { continuation in
+            pending[id] = continuation
+            do {
+                try send(["jsonrpc": "2.0", "id": id, "method": method, "params": params])
+            } catch {
+                pending.removeValue(forKey: id)
+                continuation.resume(throwing: error)
+                return
+            }
+            scheduleTimeout(id: id, method: method)
+        }
+    }
+
+    private func scheduleTimeout(id: Int, method: String) {
+        Task { [weak self] in
+            try? await Task.sleep(for: MCPSession.requestTimeout)
+            await self?.failRequest(id: id, error: SessionError.timeout(method))
+        }
+    }
+
+    private func failRequest(id: Int, error: Error) {
+        guard let continuation = pending.removeValue(forKey: id) else { return }
+        continuation.resume(throwing: error)
+    }
+
+    private func failAllPending(with error: Error) {
+        let continuations = pending
+        pending.removeAll()
+        for (_, continuation) in continuations {
+            continuation.resume(throwing: error)
+        }
+    }
+
+    // MARK: - 解析
+
+    private func ingest(_ chunk: Data) {
+        readBuffer.append(chunk)
+
+        while let newline = readBuffer.firstIndex(of: 0x0A) {
+            let line = Data(readBuffer[readBuffer.startIndex..<newline])
+            readBuffer = Data(readBuffer[readBuffer.index(after: newline)...])
+            guard !line.isEmpty else { continue }
+            handle(line: line)
+        }
+    }
+
+    private func handle(line: Data) {
+        trace("RECV \(String(decoding: line, as: UTF8.self))")
+        guard
+            let object = try? JSONSerialization.jsonObject(with: line) as? [String: Any],
+            let id = object["id"] as? Int
+        else {
+            // 通知（无 id）或无法解析的行，直接忽略，不影响请求队列。
+            return
+        }
+
+        guard let continuation = pending.removeValue(forKey: id) else { return }
+
+        if let error = object["error"] as? [String: Any] {
+            let code = (error["code"] as? Int) ?? -1
+            let message = (error["message"] as? String) ?? "unknown"
+            continuation.resume(throwing: SessionError.rpcError(code: code, message: message))
+            return
+        }
+
+        let result = (object["result"] as? [String: Any]) ?? [:]
+        continuation.resume(returning: result)
+    }
+}

@@ -24,16 +24,36 @@ public final class AppModel {
         }
     }
 
+    public enum ConnectionState: Equatable {
+        case idle
+        case connecting
+        case connected(Int)
+        case failed(String)
+    }
+
     public var section: Section = .servers
     public var servers: [McpServer] = []
-    public var selectedServerName: String?
+    public var selectedServerName: String? {
+        didSet {
+            // 切换选中项时清掉上一个 server 的工具与连接状态，避免串台。
+            guard oldValue != selectedServerName else { return }
+            connection = .idle
+            tools = []
+            sessionDetail = ""
+        }
+    }
     public var policy: Policy = .strict
     public var auditEvents: [AuditEvent] = []
     public var searchText: String = ""
     public var lastError: String?
 
+    public var connection: ConnectionState = .idle
+    public var tools: [McpTool] = []
+    public var sessionDetail: String = ""
+
     private let importer = ConfigImporter()
     private var auditStore: AuditStore?
+    private var sessions: [String: MCPSession] = [:]
     private let policyURL: URL
 
     public init(
@@ -117,6 +137,12 @@ public final class AppModel {
 
     // MARK: - 操作
 
+    public func add(server: McpServer) {
+        guard !servers.contains(where: { $0.name == server.name }) else { return }
+        servers.append(server)
+        selectedServerName = server.name
+    }
+
     public func toggle(_ server: McpServer) {
         guard let index = servers.firstIndex(where: { $0.name == server.name }) else { return }
         servers[index].enabled.toggle()
@@ -131,6 +157,40 @@ public final class AppModel {
 
     public func decision(server: String, tool: String) -> PolicyDecision {
         PolicyEngine.decide(policy: policy, server: server, tool: tool)
+    }
+
+    // MARK: - 会话
+
+    /// 拉起 server 进程、完成握手并拉取工具清单。
+    public func loadTools(for server: McpServer) async {
+        connection = .connecting
+        tools = []
+        sessionDetail = ""
+
+        let session = MCPSession(server: server)
+        do {
+            let list = try await session.connect()
+            sessions[server.name] = session
+            tools = list
+            connection = .connected(list.count)
+
+            if let info = await session.info {
+                sessionDetail = "\(info.name) \(info.version) · MCP \(info.protocolVersion)"
+            }
+        } catch {
+            await session.disconnect()
+            connection = .failed(error.localizedDescription)
+            lastError = error.localizedDescription
+        }
+    }
+
+    public func disconnect(server: McpServer) async {
+        if let session = sessions.removeValue(forKey: server.name) {
+            await session.disconnect()
+        }
+        connection = .idle
+        tools = []
+        sessionDetail = ""
     }
 
     public func revealPolicyFile() {
