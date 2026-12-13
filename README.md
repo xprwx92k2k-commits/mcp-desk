@@ -24,11 +24,19 @@ No cloud. No account. Nothing leaves the machine.
 
 ## Install
 
-Homebrew (after the first release):
+Homebrew:
 
 ```bash
+brew tap xprwx92k2k-commits/mcp-desk
 brew install --cask mcp-desk
 ```
+
+Recent Homebrew versions ask you to trust a third-party tap first — if it refuses, run
+`brew trust xprwx92k2k-commits/mcp-desk` and try again.
+
+The build is ad-hoc signed rather than notarized, so the first launch is blocked by
+Gatekeeper: right-click the app → **Open**, or run
+`xattr -dr com.apple.quarantine /Applications/MCPDesk.app`. After that it opens normally.
 
 From source, if you want to poke at it:
 
