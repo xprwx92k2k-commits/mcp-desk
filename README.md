@@ -22,7 +22,13 @@ No cloud. No account. Nothing leaves the machine.
 
 ## Install
 
-Build from source for now (Homebrew tap comes with the first release):
+Homebrew (after the first release):
+
+```bash
+brew install --cask mcp-desk
+```
+
+From source, if you want to poke at it:
 
 ```bash
 git clone https://github.com/<you>/mcp-desk.git
@@ -33,6 +39,13 @@ open build/MCPDesk.app
 ```
 
 Requires macOS 15+ and Swift 6. Apple Silicon only; Intel and Windows are out of scope.
+
+## Screenshots
+
+<!-- 截图占位：录完 docs/recording.md 里的分镜后，把下面三行的注释去掉 -->
+<!-- ![Approval flow](docs/screenshots/approval.gif) -->
+<!-- ![Tool browser](docs/screenshots/tools.png) -->
+<!-- ![Audit log](docs/screenshots/audit.png) -->
 
 ## How a call is gated
 
@@ -62,6 +75,16 @@ Precedence: `deny` match → `allow` match → server `mode` → `default.mode`.
 Anything not explicitly allowed falls back to asking you.
 
 Audit data is stored in `~/.mcp-desk/audit.sqlite`. Delete the file to clear history.
+
+## Releasing
+
+```bash
+./scripts/release.sh 0.1.0          # build, zip, sha256, patch the cask
+gh release create v0.1.0 "build/MCPDesk-0.1.0.zip" --generate-notes
+```
+
+The cask lives in `Formula/mcp-desk.rb`. Pass `GITHUB_USER=yourname` to the release
+script to fill in the URLs automatically.
 
 ## Development
 

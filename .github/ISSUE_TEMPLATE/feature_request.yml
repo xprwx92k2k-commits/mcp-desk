@@ -1,0 +1,33 @@
+name: Feature request
+description: Suggest a capability MCP Desk does not have yet
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        MCP Desk deliberately stays small. Before writing a long proposal, check the roadmap in the README —
+        the project favours a narrow surface that works well over a broad one that half works.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem are you hitting?
+      description: Describe the situation, not the solution. What are you trying to do, and where does it break down today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would you like to see?
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Workarounds you have tried
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Scope check
+      options:
+        - label: This is about macOS (not Windows/Linux)
+          required: false
+        - label: I understand custom development is not offered for free
+          required: true

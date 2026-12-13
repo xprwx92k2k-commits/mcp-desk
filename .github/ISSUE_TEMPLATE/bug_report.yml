@@ -1,0 +1,57 @@
+name: Bug report
+description: Something in MCP Desk does not behave as documented
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Two things make a bug fixable: exact steps, and the JSON-RPC frames if a server is involved.
+  - type: input
+    id: version
+    attributes:
+      label: MCP Desk version
+      description: From the release tag or `CFBundleShortVersionString`
+      placeholder: 0.1.0
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version and chip
+      placeholder: macOS 15.2, Apple Silicon
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Numbered steps, starting from launching the app
+      placeholder: |
+        1. Add a server with command `npx` and args `-y @modelcontextprotocol/server-filesystem ~/Documents`
+        2. Click Load tools
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs actual
+    validations:
+      required: true
+  - type: textarea
+    id: trace
+    attributes:
+      label: JSON-RPC trace (optional)
+      description: |
+        Re-run with tracing enabled and paste the relevant lines. Secrets in arguments are your responsibility — redact them.
+        `MCPDESK_TRACE=/tmp/mcpdesk.log open build/MCPDesk.app`
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched existing issues
+          required: true
+        - label: This is not about Windows or Intel Macs (out of scope)
+          required: true

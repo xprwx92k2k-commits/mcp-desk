@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Policy file reference
+    url: https://github.com/YOUR_GITHUB_USERNAME/mcp-desk/blob/main/docs/policy.md
+    about: How allow / ask / deny and glob patterns are evaluated
+  - name: Security issue
+    url: https://github.com/YOUR_GITHUB_USERNAME/mcp-desk/security/advisories/new
+    about: Please report vulnerabilities privately, not in a public issue
