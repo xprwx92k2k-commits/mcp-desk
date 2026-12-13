@@ -31,7 +31,7 @@ brew install --cask mcp-desk
 From source, if you want to poke at it:
 
 ```bash
-git clone https://github.com/<you>/mcp-desk.git
+git clone https://github.com/xprwx92k2k-commits/mcp-desk.git
 cd mcp-desk
 swift build -c release
 ./scripts/bundle.sh          # produces build/MCPDesk.app
