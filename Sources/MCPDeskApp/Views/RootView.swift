@@ -17,6 +17,21 @@ struct RootView: View {
                 .background(Theme.ColorToken.background)
         }
         .frame(minWidth: Theme.Metrics.windowWidth, minHeight: Theme.Metrics.windowHeight)
+        .sheet(isPresented: approvalBinding) {
+            ApprovalSheet(center: model.approval)
+        }
+    }
+
+    /// 弹窗关闭即视为拒绝，避免出现「关掉弹窗却被放行」。
+    private var approvalBinding: Binding<Bool> {
+        Binding(
+            get: { model.approval.pending != nil },
+            set: { presented in
+                if !presented, model.approval.pending != nil {
+                    model.approval.resolve(false)
+                }
+            }
+        )
     }
 
     @ViewBuilder

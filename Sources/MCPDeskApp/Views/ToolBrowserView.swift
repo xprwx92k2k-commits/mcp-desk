@@ -76,9 +76,23 @@ struct ToolBrowserView: View {
                     .font(Theme.Typography.caption)
                     .foregroundStyle(Theme.ColorToken.textTertiary)
             } else {
-                VStack(spacing: Theme.Metrics.spacingTight) {
+                VStack(alignment: .leading, spacing: Theme.Metrics.spacingTight) {
                     ForEach(model.tools) { tool in
-                        ToolCard(tool: tool, decision: model.decision(server: tool.server, tool: tool.name))
+                        ToolCard(
+                            tool: tool,
+                            decision: model.decision(server: tool.server, tool: tool.name)
+                        ) {
+                            Task { await model.run(tool) }
+                        }
+                    }
+
+                    if let lastRun = model.lastRunText {
+                        Text(lastRun)
+                            .font(Theme.Typography.mono)
+                            .foregroundStyle(Theme.ColorToken.textSecondary)
+                            .textSelection(.enabled)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.top, 2)
                     }
                 }
             }
@@ -100,6 +114,7 @@ struct ToolBrowserView: View {
 private struct ToolCard: View {
     let tool: McpTool
     let decision: PolicyDecision
+    let onRun: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Metrics.spacingTight) {
@@ -109,6 +124,10 @@ private struct ToolCard: View {
                     .foregroundStyle(Theme.ColorToken.textPrimary)
                 DecisionBadge(decision: decision)
                 Spacer()
+                Button("Run", action: onRun)
+                    .buttonStyle(.borderless)
+                    .font(Theme.Typography.caption)
+                    .help("Run with empty arguments — the gate decides whether you get a prompt")
             }
 
             if !tool.summary.isEmpty {

@@ -40,6 +40,7 @@ public final class AppModel {
             connection = .idle
             tools = []
             sessionDetail = ""
+            lastRunText = nil
         }
     }
     public var policy: Policy = .strict
@@ -50,6 +51,10 @@ public final class AppModel {
     public var connection: ConnectionState = .idle
     public var tools: [McpTool] = []
     public var sessionDetail: String = ""
+    /// 最近一次工具调用的结果或错误，展示在工具卡片下方。
+    public var lastRunText: String?
+
+    public let approval = ApprovalCenter()
 
     private let importer = ConfigImporter()
     private var auditStore: AuditStore?
@@ -182,6 +187,31 @@ public final class AppModel {
             connection = .failed(error.localizedDescription)
             lastError = error.localizedDescription
         }
+    }
+
+    /// 经由门禁执行一次工具调用：策略判定 → 必要时确认 → 执行 → 写审计。
+    public func run(_ tool: McpTool) async {
+        guard let server = selectedServer, let session = sessions[server.name] else {
+            lastRunText = "Connect the server first."
+            return
+        }
+
+        lastRunText = nil
+        let gate = ToolGate(policy: policy, audit: auditStore, approver: approval)
+
+        do {
+            let result = try await gate.call(
+                session: session,
+                server: tool.server,
+                tool: tool.name,
+                arguments: [:]
+            )
+            lastRunText = result.text.isEmpty ? "(empty result)" : result.text
+        } catch {
+            lastRunText = error.localizedDescription
+        }
+
+        reloadAudit()
     }
 
     public func disconnect(server: McpServer) async {

@@ -53,6 +53,12 @@ public struct AuditEvent: Identifiable, Equatable, Sendable {
 }
 
 public enum ArgumentsDigest {
+    /// 参数编码为 JSON。调用方先编码成 Data，跨 actor 传递时才是 Sendable。
+    public static func encode(_ arguments: [String: Any]) -> Data {
+        (try? JSONSerialization.data(withJSONObject: arguments, options: [.withoutEscapingSlashes]))
+            ?? Data("{}".utf8)
+    }
+
     /// 只保留参数的键名与值的长度/哈希，避免审计日志泄露密钥、文件内容。
     public static func make(from arguments: [String: Any]) -> String {
         guard !arguments.isEmpty else { return "—" }

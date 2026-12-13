@@ -130,7 +130,9 @@ public actor MCPSession {
         }
     }
 
-    public func callTool(name: String, arguments: [String: Any]) async throws -> ToolResult {
+    /// 参数以已编码 JSON 传入，避免把非 Sendable 的 `[String: Any]` 跨 actor 传递。
+    public func callTool(name: String, argumentsJSON: Data) async throws -> ToolResult {
+        let arguments = (try? JSONSerialization.jsonObject(with: argumentsJSON)) as? [String: Any] ?? [:]
         let result = try await request(
             method: "tools/call",
             params: ["name": name, "arguments": arguments]

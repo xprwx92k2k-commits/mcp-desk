@@ -46,7 +46,7 @@ final class MCPSessionTests: XCTestCase {
     func testCallToolReturnsResult() async throws {
         let session = MCPSession(server: try fixtureServer())
         _ = try await session.connect()
-        let result = try await session.callTool(name: "read_file", arguments: ["path": "/tmp/x"])
+        let result = try await session.callTool(name: "read_file", argumentsJSON: ArgumentsDigest.encode(["path": "/tmp/x"]))
         await session.disconnect()
 
         XCTAssertEqual(result.text, "ok")
@@ -57,7 +57,7 @@ final class MCPSessionTests: XCTestCase {
         let session = MCPSession(server: try fixtureServer())
         _ = try await session.connect()
         do {
-            _ = try await session.callTool(name: "boom", arguments: [:])
+            _ = try await session.callTool(name: "boom", argumentsJSON: ArgumentsDigest.encode([:]))
             XCTFail("应当抛出 rpcError")
         } catch let error as MCPSession.SessionError {
             guard case .rpcError(let code, let message) = error else {

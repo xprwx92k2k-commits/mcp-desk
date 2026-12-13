@@ -19,5 +19,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `MCPDESK_TRACE=<file>` diagnostic switch that logs every JSON-RPC frame
 - 7 process-level integration tests running a real shell-based fake MCP server
 
+- `ToolGate`: single choke point for every tool call — policy decision → optional approval → execution → audit, with fail-closed behaviour when no approver is present
+- `ApprovalCenter` + native approval sheet: server/tool/digest display, Touch ID via `LAContext` with password fallback, dismiss means deny
+- Run button on tool cards that exercises the full gate path
+- 6 gate unit tests (deny, allow, ask-approve, ask-reject, no approver, digest leakage)
+
 ### Fixed
 - Outgoing JSON-RPC must not escape slashes (`tools\/list`); `JSONSerialization` now uses `.withoutEscapingSlashes`, otherwise servers doing literal string matching never respond

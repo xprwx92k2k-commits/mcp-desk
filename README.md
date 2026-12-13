@@ -4,7 +4,7 @@
 Stop editing JSON. See your tools, approve what runs, audit everything.
 
 > Status: early development (v0.1.0 in progress). Server registry, policy engine, audit
-> log and the stdio tool browser work today; the approval prompt lands next.
+> log, stdio tool browser and the Touch ID approval gate all work today.
 
 ## Why
 
@@ -14,7 +14,7 @@ all your servers — Node, Python or Swift — from one place:
 
 - **Server registry** — imports your existing Cursor / Claude Desktop / Claude Code configs automatically, without touching those files, or add one by hand
 - **Tool browser** — starts the server over stdio, completes the `initialize` handshake and renders every tool's parameter schema as a table
-- **Permission gates** — `allow` / `ask` / `deny` per `server.tool`, evaluated by a small policy engine with glob support
+- **Permission gates** — `allow` / `ask` / `deny` per `server.tool`; on `ask` a native sheet names the server and tool, then Touch ID (or your password) has to confirm before anything runs
 - **Local audit log** — every decision recorded in SQLite, searchable and exportable, with argument values hashed instead of stored
 
 No cloud. No account. Nothing leaves the machine.
@@ -32,6 +32,13 @@ open build/MCPDesk.app
 ```
 
 Requires macOS 15+ and Swift 6. Apple Silicon only; Intel and Windows are out of scope.
+
+## How a call is gated
+
+1. `PolicyEngine` decides from `policy.toml`: `deny` match → blocked, `allow` → runs, otherwise `ask`
+2. `ToolGate` is the only path to a server: on `ask` it suspends the call and shows a native sheet with the server, tool and an argument digest
+3. Approval goes through `LAContext` (Touch ID, falling back to your password); dismissing the sheet counts as a denial
+4. Every outcome — `allowed`, `autoAllowed`, `denied` — lands in the local audit log with duration, and argument values are hashed, never stored
 
 ## Configuration
 
@@ -73,7 +80,7 @@ swift test           # 23 unit tests, no network
 - [x] Policy engine (`allow` / `ask` / `deny` + globs)
 - [x] Local SQLite audit log with search and CSV export
 - [x] stdio session: `initialize` + `tools/list` (with cursor pagination) + tool browser
-- [ ] Native approval prompt with Touch ID
+- [x] Native approval prompt with Touch ID / system password
 - [ ] Menu bar badge for pending approvals
 - [ ] Homebrew cask release
 
